@@ -47,9 +47,89 @@ paths:
                 example: |
                   id,title,description,state,dueDate,createdAt,updatedAt
                   123,Study API,Learn REST API,doing,,2026-11-25,2026-11-25
-
         '400':
           $ref: '#/components/responses/BadRequest'
+        '406':
+          description: Requested response format is not supported.
+
+    post:
+      tags:
+        - Todos
+      summary: Create a new todo
+      description: Create a new Todo item.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoCreate'
+      responses:
+        '201':
+          description: Todo created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /todos/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Unique ID of the Todo item.
+        schema:
+          type: string
+
+    get:
+      tags:
+        - Todos
+      summary: Get a todo by ID
+      description: Retrieve a single Todo item using its ID.
+      responses:
+        '200':
+          description: Todo retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoItem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags:
+        - Todos
+      summary: Update a todo
+      description: Update the details of an existing Todo item.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoUpdate'
+      responses:
+        '200':
+          description: Todo updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Todos
+      summary: Delete a todo
+      description: Delete an existing Todo item using its ID.
+      responses:
+        '200':
+          description: Todo deleted successfully.
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 components:
   schemas:
@@ -66,15 +146,12 @@ components:
           type: string
           readOnly: true
           example: "1234567890"
-
         title:
           type: string
           example: "Study HTTP basics"
-
         description:
           type: string
           example: "Learn verbs and headers"
-
         state:
           type: string
           enum:
@@ -82,19 +159,66 @@ components:
             - doing
             - done
           example: doing
+        dueDate:
+          type: string
+          nullable: true
+          example: "2026-11-30"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
 
+    TodoCreate:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          example: "Study HTTP basics"
+        description:
+          type: string
+          example: "Learn verbs and headers"
+        state:
+          type: string
+          enum:
+            - todo
+            - doing
+            - done
+          default: todo
         dueDate:
           type: string
           nullable: true
           example: "2026-11-30"
 
-        createdAt:
+    TodoUpdate:
+      type: object
+      properties:
+        title:
           type: string
-          format: date-time
+          example: "Study REST API"
+        description:
+          type: string
+          example: "Complete API assignment"
+        state:
+          type: string
+          enum:
+            - todo
+            - doing
+            - done
+        dueDate:
+          type: string
+          nullable: true
+          example: "2026-11-30"
 
-        updatedAt:
+    ErrorResponse:
+      type: object
+      properties:
+        message:
           type: string
-          format: date-time
+          example: Invalid state
 
   responses:
     BadRequest:
@@ -102,8 +226,11 @@ components:
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              message:
-                type: string
-                example: Invalid state
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: Todo item not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
