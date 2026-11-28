@@ -161,3 +161,51 @@ Accept: text/csv
 ### Test GET todos with done state in CSV format
 GET http://localhost:3000/todos?state=done
 Accept: text/csv
+
+### Login
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+    "username": "jk",
+    "password": "sala"
+}
+
+### Refresh Access Token
+POST http://localhost:3000/auth/refresh
+
+### Logout
+POST http://localhost:3000/auth/logout
+
+### Test refresh after logout
+POST http://localhost:3000/auth/refresh
+
+### Test old refresh token after logout
+POST http://localhost:3000/auth/refresh
+Cookie: refresh_token=YOUR_OLD_REFRESH_TOKEN
+
+### Get todos without access token
+GET http://localhost:3000/todos
+
+### Login again
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+    "username": "jk",
+    "password": "sala"
+}
+
+### Get todos with access token
+GET http://localhost:3000/todos
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqayIsInR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3OTU4ODE1NTIsImV4cCI6MTc5NTg4MjQ1Mn0.n0EuirDxKZrwN_xnkZbivXF5Gj2I_v8EiuLq13wyxkk
+
+### Create a Todo
+POST http://localhost:3000/todos
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqayIsInR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3OTU4ODE1NTIsImV4cCI6MTc5NTg4MjQ1Mn0.n0EuirDxKZrwN_xnkZbivXF5Gj2I_v8EiuLq13wyxkk
+
+{
+    "title": "Complete Assignment 7",
+    "state": "todo"
+}

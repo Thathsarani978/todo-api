@@ -1,16 +1,17 @@
+
 # Todo REST API
 
 ## 1. Project Description
 
 This project is a Todo REST API developed using Node.js and Express.js.
 
-The API allows users to create, retrieve, update, and delete Todo items. It also supports filtering Todo items by their state and returning data in both JSON and CSV formats.
+The API allows users to create, retrieve, update, and delete Todo items. It supports filtering Todo items by their state and returning data in both JSON and CSV formats.
 
 The application uses an in-memory JavaScript array to simulate a database. Therefore, the data is temporary and will be lost when the server restarts.
 
-In this assignment, the existing application was improved through refactoring, testing, API documentation, and additional response format support.
+The application has been improved through refactoring, unit testing, integration testing, API documentation, CSV response support, and JWT authentication.
 
-The application logic was separated from the API routes to improve code organization and testability. Unit tests and integration tests were implemented to verify the functionality of the application. OpenAPI documentation was added using Swagger UI, and CSV support was implemented for the GET /todos endpoint.
+JWT authentication is used to protect the Todo endpoints. The application supports access tokens, refresh tokens, HTTP-only cookies, logout functionality, and login rate limiting.
 
 ## 2. Technologies Used
 
@@ -18,6 +19,10 @@ The application logic was separated from the API routes to improve code organiza
 - Express.js
 - JavaScript
 - UUID
+- JSON Web Token (jsonwebtoken)
+- Cookie Parser
+- Express Rate Limit
+- dotenv
 - Swagger UI Express
 - YAML
 - Node.js built-in test runner (`node:test`)
@@ -31,28 +36,41 @@ The application logic was separated from the API routes to improve code organiza
 todo-api/
 │
 ├── src/
+│   ├── databases/
+│   │   └── auth.js
+│   │
 │   ├── docs/
 │   │   └── openapi.yaml
+│   │
+│   ├── middleware/
+│   │   ├── rateLimiter.js
+│   │   └── verifytoken.js
+│   │
 │   ├── routes/
+│   │   ├── auth.js
 │   │   └── todos.js
+│   │
 │   ├── services/
+│   │   ├── auth.js
 │   │   └── todoService.js
+│   │
 │   ├── app.js
 │   └── server.js
 │
 ├── test/
 │   ├── unit/
 │   │   └── todoService.test.js
-│   └── integration/
+│   └── intergration/
 │       └── todos.test.js
 │
 ├── requests/
 │   └── todos.http
 │
+├── .env
+├── .gitignore
 ├── README.md
 ├── package.json
-├── package-lock.json
-└── .gitignore
+└── package-lock.json
 ```
 
 ## 4. Installation and Setup
@@ -84,7 +102,21 @@ todo-api/
    npm install
    ```
 
-4. Start the server:
+4. Create a `.env` file in the project root directory.
+
+5. Add the following environment variables:
+
+   ```env
+   PORT=3000
+   NODE_ENV=development
+
+   JWT_ACCESS_SECRET=your_access_secret
+   JWT_REFRESH_SECRET=your_refresh_secret
+   ```
+
+   Replace the example secret values with your own secret keys.
+
+6. Start the server:
 
    ```bash
    npm start
@@ -130,6 +162,18 @@ The default state is `todo`.
 
 Base URL: `http://localhost:3000`
 
+### Authentication Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/auth/login` | Authenticate a user and receive an access token |
+| POST | `/auth/refresh` | Generate a new access token using a refresh token |
+| POST | `/auth/logout` | Log out and invalidate the refresh token |
+
+### Todo Endpoints
+
+All Todo endpoints require a valid access token in the Authorization header.
+
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/todos` | Create a new Todo |
@@ -141,13 +185,73 @@ Base URL: `http://localhost:3000`
 
 The `GET /todos` endpoint supports both JSON and CSV response formats.
 
-## 7. Refactoring and Code Organization
+### Authentication Example
+
+Login request:
+
+```json
+{
+    "username": "jk",
+    "password": "sala"
+}
+```
+
+The login endpoint returns an access token in the response body and sets the refresh token in an HTTP-only cookie.
+
+For protected Todo requests, include the access token in the Authorization header:
+
+```text
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+The refresh endpoint uses the refresh token stored in the cookie to generate a new access token.
+
+## 7. JWT Authentication
+
+JWT authentication was implemented to protect the Todo API endpoints.
+
+### Access Token
+
+- Used to access protected Todo endpoints.
+- Expires after 15 minutes.
+- Sent through the Authorization header using the Bearer token format.
+
+### Refresh Token
+
+- Used to generate a new access token.
+- Expires after 7 days.
+- Stored in an HTTP-only cookie.
+- Can be invalidated when the user logs out.
+
+### Login
+
+The login endpoint checks the submitted username and password against the in-memory user data.
+
+If the credentials are valid, the application generates an access token and a refresh token.
+
+### Refresh Access Token
+
+The refresh endpoint verifies the refresh token and generates a new access token if the token is valid and has not been invalidated.
+
+### Logout
+
+The logout endpoint invalidates the stored refresh token and clears the refresh token cookie.
+
+### Token Verification Middleware
+
+The `verifytoken.js` middleware checks the Authorization header and verifies the access token before allowing access to Todo endpoints.
+
+### Login Rate Limiting
+
+The application uses `express-rate-limit` to limit login attempts.
+
+The login endpoint allows a maximum of 5 requests within a 15-minute window.
+
+## 8. Refactoring and Code Organization
 
 The original implementation contained application logic and HTTP request handling together in the route file.
 
-To improve testability and maintainability, the application was refactored by separating the application logic from the API routes.
-
-The responsibilities are now divided as follows:
+To improve testability and maintainability, the application logic was separated from the API routes.
 
 ### `todoService.js`
 
@@ -165,4 +269,51 @@ This file contains the application logic and functions for:
 
 This file handles HTTP requests and responses. It calls the corresponding service functions and returns appropriate HTTP status codes and responses.
 
-It also handles content negotiation for JSON
+It also handles content negotiation for JSON and CSV responses.
+
+### Authentication Files
+
+- `auth.js` in the databases folder stores the in-memory user data and refresh tokens.
+- `auth.js` in the services folder handles login, token generation, token refresh, and logout logic.
+- `auth.js` in the routes folder defines the authentication endpoints.
+- `verifytoken.js` verifies access tokens before allowing access to protected Todo endpoints.
+- `rateLimiter.js` limits login attempts.
+
+## 9. API Documentation
+
+OpenAPI documentation is available through Swagger UI.
+
+Start the server and open:
+
+`http://localhost:3000/doc`
+
+The documentation includes the authentication and Todo endpoints, request parameters, response formats, and security requirements.
+
+The OpenAPI document is located at:
+
+`src/docs/openapi.yaml`
+
+## 10. Testing
+
+The application uses the Node.js built-in test runner and Supertest.
+
+The existing test suite includes:
+
+- Unit tests for Todo service functions.
+- Integration tests for Todo API endpoints.
+- Tests for creating, retrieving, updating, and deleting Todo items.
+- Tests for invalid input and missing Todo items.
+
+Run the tests using:
+
+```bash
+npm test
+```
+
+## 11. Notes
+
+- Todo data and authentication user data are stored in memory.
+- Data will be lost when the server restarts.
+- The example authentication credentials are intended for coursework testing only.
+- Passwords are stored as plain text in this educational implementation. This is not suitable for production use.
+- The `.env` file contains secret values and should not be committed to GitHub.
